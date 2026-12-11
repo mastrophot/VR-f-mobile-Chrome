@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https:; frame-src https:; connect-src 'self' https://vid.puffyan.us; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
@@ -58,7 +63,7 @@
         <!-- Content Containers -->
         <div id="youtube-player-left" class="content-layer active"></div>
         <video id="html5-player-left" class="content-layer" playsinline webkit-playsinline></video>
-        <iframe id="generic-browser-left" class="content-layer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"></iframe>
+        <iframe id="generic-browser-left" class="content-layer" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
         
         <div id="gamepad-cursor-left" class="gamepad-cursor"></div>
       </div>
@@ -71,7 +76,7 @@
         <!-- Content Containers -->
         <div id="youtube-player-right" class="content-layer active"></div>
         <video id="html5-player-right" class="content-layer" playsinline webkit-playsinline muted></video>
-        <iframe id="generic-browser-right" class="content-layer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"></iframe>
+        <iframe id="generic-browser-right" class="content-layer" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
         
         <div id="gamepad-cursor-right" class="gamepad-cursor"></div>
       </div>

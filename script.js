@@ -259,6 +259,15 @@ function onAdapterReady() {
 }
 
 
+function isSafeHttpsUrl(candidate) {
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 // ---- CORE LOADING LOGIC ----
 function loadContent(input, title) {
   if (!input) return;
@@ -267,8 +276,12 @@ function loadContent(input, title) {
   let type = 'youtube';
   let src = input;
   
-  const isUrl = /^(http|https):\/\/[^ "]+$/.test(input);
-  const isVideoFile = isUrl && /\.(mp4|webm|ogg|mov)$/i.test(input);
+  const isUrl = /^https:\/\/[^ "]+$/i.test(input) && isSafeHttpsUrl(input);
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(input) && !isUrl) {
+    showToast('⚠ Only HTTPS URLs are allowed');
+    return;
+  }
+  const isVideoFile = isUrl && /\.(mp4|webm|ogg|mov)(?:[?#].*)?$/i.test(input);
   const isYouTube = isUrl && (input.includes('youtube.com') || input.includes('youtu.be'));
   
   if (isVideoFile) {
@@ -313,15 +326,53 @@ function updateVideoTitle(title) {
 
 // ---- UI HANDLERS ----
 function handleSearchOrUrl(input) {
-    // Heuristic: Is it a URL?
-    if (/^(http|https):\/\/[^ "]+$/.test(input) || (input.includes('.') && !input.includes(' '))) {
-        let url = input;
-        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    const trimmed = String(input || '').trim();
+    if (!trimmed) return;
+    if (/^https?:\/\/[^ "]+$/i.test(trimmed) || (trimmed.includes('.') && !trimmed.includes(' '))) {
+        let url = trimmed.replace(/^http:\/\//i, 'https://');
+        if (!/^https:\/\//i.test(url)) url = 'https://' + url;
+        if (!isSafeHttpsUrl(url)) {
+            showToast('⚠ Invalid HTTPS URL');
+            return;
+        }
         loadContent(url);
     } else {
-        // Treat as search query
-        searchYouTube(input);
+        searchYouTube(trimmed);
     }
+}
+
+function loadVideoByIndex(idx) {
+    const safeIdx = ((idx % CONFIG.presets.length) + CONFIG.presets.length) % CONFIG.presets.length;
+    state.currentVideoIndex = safeIdx;
+    updatePresetChips();
+    loadContent(CONFIG.presets[safeIdx].id, CONFIG.presets[safeIdx].title);
+}
+
+function displaySearchResults(results) {
+    const overlay = document.getElementById('search-results');
+    const list = document.getElementById('results-list');
+    if (!overlay || !list) return;
+    list.replaceChildren();
+    results.forEach((item) => {
+        if (!item || typeof item.videoId !== 'string' || !/^[0-9A-Za-z_-]{11}$/.test(item.videoId)) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'result-item';
+        btn.textContent = String(item.title || item.videoId);
+        btn.addEventListener('click', () => {
+            closeSearchResults();
+            loadContent(item.videoId, String(item.title || 'YouTube'));
+        });
+        list.appendChild(btn);
+    });
+    state.searchResultsVisible = true;
+    overlay.classList.add('visible');
+}
+
+function closeSearchResults() {
+    state.searchResultsVisible = false;
+    const overlay = document.getElementById('search-results');
+    if (overlay) overlay.classList.remove('visible');
 }
 
 // ---- UPDATED SEARCH FUNCTION ----
